@@ -13,7 +13,7 @@
 
 ## Execution Engine
 * This is more of an _"engine driver"_ than an engine: the actual **engine** is the _runner_ (`mlir-runner`, `tpp-run`, `iree`).
-* The engine itself is just providing a configurable way to load the required libraries, set up the environment and call the runners in the right way.
+* The driver itself is just providing a configurable way to load the required libraries, set up the environment and call the runners in the right way.
 
 ## Auto-Tuning
 * This is the least known part of the integrator, and would only really work if you have a schedule/pipeline in Python. But we could still use it to run/profile/update cost models, even if we're just running the engine.
