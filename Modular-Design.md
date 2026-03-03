@@ -9,7 +9,7 @@ Lighthouse is a `pip` installable Python package that allows you to build MLIR c
 * Select, iterate, auto-tune and run various schedules and pipelines
 * Prepare, collect dependencies and run on various targets
 
-The compiler is a driver that selects the options, brings additional functionality, schedules, transforms and potentially even whole dialects and makes sure that the appropriate libraries and drivers are in the right place for the Lighthouse modules to use.
+A separate compiler tool is a driver that selects the options, brings additional functionality, schedules, transforms and potentially even whole dialects and makes sure that the appropriate libraries and drivers are in the right place for the Lighthouse modules to use.
 
 ## Add-on projects
 
