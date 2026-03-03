@@ -2,7 +2,7 @@ Welcome to the lighthouse wiki!
 
 # Design Discussions
 
-* [Modular Design](Modular_Design)
+* [Modular Design](Modular-Design)
 
 * [Python Integrator](Integrator)
 
