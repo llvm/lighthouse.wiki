@@ -16,7 +16,7 @@ Temporal interpolation:
 
   pipeline = Pipeline(ir.context)
   pipeline.add_passes(...)
-  pipeline.run(module)
+  pipeline.apply(module)
 
   sched2 = Schedule(ir.context)
   sched2.add_schedule(...)
@@ -24,7 +24,7 @@ Temporal interpolation:
 
   pipeline2 = Pipeline(ir.context)
   pipeline2.add_passes(...)
-  pipeline2.run(module)
+  pipeline2.apply(module)
 ```
 
 Composition:
@@ -42,7 +42,14 @@ Composition:
   pipeline2.add_passes(...)
 
   # Identical implementation details
-  sched.apply(pipeline.run(sched2.apply(pipeline2.run(module))))
+  sched.apply(pipeline.apply(sched2.apply(pipeline2.apply(module))))
+
+  # If we have something like ComposedPipeline which has an `add` method
+  # we could create new pipelines by adding the pieces
+  bottom = pipeline + sched2 + pipeline2
+  top = sched
+  full_pipeline = top + bottom
+  full_pipeline.apply(module)
 ```
 
 Can we do this?
@@ -57,7 +64,7 @@ Can we do this?
   # Unless we use different PMs for the pipeline this is not possible
   bundle2 = pipeline.add_passes(...)
 
-  sched1.apply(bundle1.run(sched2.apply(bundle.run(module))))
+  sched1.apply(bundle1.apply(sched2.apply(bundle.apply(module))))
 ```
 
 ## Single Pipeline
