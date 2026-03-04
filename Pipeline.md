@@ -50,6 +50,12 @@ Composition:
   top = sched
   full_pipeline = top + bottom
   full_pipeline.apply(module)
+
+  # ComposedPipeline could support other interfaces as well
+  full_pipeline = ComposedPipeline()
+  full_pipeline.add_pipeline(pipeline2)
+  ...
+  full_pipeline = ComposedPipeline([pipeline2, ...])
 ```
 
 Can we do this?
