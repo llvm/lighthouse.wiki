@@ -70,7 +70,7 @@ Here we create a single pipeline object that _stores_ the information on the app
   pipeline.add_schedule(...) # No PM needed so far
   pipeline.add_passes(...)   # First use, PM created
   pipeline.add_schedule(...) # PM exists, but unused here
-  pipeline.add_passes(...)   # Reuse the PM created above
+  pipeline.add_passes(...)   # Can we reuse the PM created above?
 
   # Run the first schedule, then the first bundle of passes,
   # then the second schedule, then the second bundle, etc.
