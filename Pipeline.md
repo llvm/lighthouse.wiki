@@ -44,11 +44,9 @@ But it does not allow composition or decision making (if GPU go left, if CPU go 
 Such _"mega schedule"_ would include other schedules and allow decision making, trial-and-error, multi-versioning and other approaches.
 Transform schedules are not yet that powerful, and building such infrastructure can be quite complex with today's level of support.
 
-# Future Ideas
-
 ## Pipeline Descriptors
 
-Using a YAML/JSON file as a description of a pipeline could allow for more complex pipeline building.
+Using a YAML file as a description of a pipeline could allow for more complex pipeline building.
 
 For example:
 ```yaml
