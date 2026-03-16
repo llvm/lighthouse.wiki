@@ -1,101 +1,85 @@
-A `Pipeline` class should help users (direct or via `Workload`) to run passes and schedules on on or more payload modules.
+The `Driver` class helps users (direct or via `Workload`) to run passes and schedules on on or more payload modules. 
+It owns the module and the pipeline and provides some guarantees (no interference on module, consistent pipeline stage application).
+This way, the only errors will be due to pass ordering, and not infrastructure mess up.
 
-# Single Pipeline vs Separate
+# Pipeline Testing
 
-Transform schedules don't need a Pass Manager to run on a payload module (they can _apply_ directly), but when running passes (through `apply_registered_pass`) they create one Pass Manager per pass. While a single pass inside a schedule would be low cost and simpler than exiting the scheduler to a whole new pass manager and back into the schedule, a long streak of passes (for example, lowering to LLVM) would be much simpler to exit into a traditional pass manager. Furthermore, by that point, the IR would be so different that the original match may not even exist anymore, so any continuity argument would be hard to defend.
+One can already use `--stage` option to pass multiple stages to a pipeline, as seen [here](https://github.com/llvm/lighthouse/blob/main/tools/lh-opt/README.md).
+This is good for [testing](https://github.com/llvm/lighthouse/blob/main/test/opt/pipeline-check.mlir), but not so much building complex pipelines.
 
-## Separate Schedules from Passes
+## Upstream Passes
 
-Here we separate the two, but now it's up to the user to know how to apply them in the right order and actually propagate that code down their own compilers.
+You can use an upstream pass syntax as a stage, for example:
+* `"canonicalize"`
+* `"builtin.module(affine-loop-fusion)"`
+* `"func.func(llvm-request-c-wrappers)"`
 
-Temporal interpolation:
-```python
-  sched = Schedule(ir.context)
-  sched.add_schedule(...)
-  sched.apply(module)
+## Bundles
 
-  pipeline = Pipeline(ir.context)
-  pipeline.add_passes(...)
-  pipeline.apply(module)
+The `lighthouse.pipeline` module has some bundles [defined](https://github.com/llvm/lighthouse/blob/ac5239ea3863a7b29e43d1b6f6aafe8ac477489e/lighthouse/pipeline/opt.py#L33).
 
-  sched2 = Schedule(ir.context)
-  sched2.add_schedule(...)
-  sched2.apply(module)
+You can just pass their names as a stage:
+* `"BufferizationBundle"`
+* `"CleanupBundle"`
+* etc.
 
-  pipeline2 = Pipeline(ir.context)
-  pipeline2.add_passes(...)
-  pipeline2.apply(module)
+It's unclear how generic those bundles will be and how to properly define and use them.
+In the future, it'd be better if those bundles are defined outside of the `pipeline` module, so that users can easily override.
+See below for such a proposal.
+
+## Transforms
+
+Passing a filename as a stage triggers a `TransformStage` creation, for example: `--stage=my-transform.mlir`.
+This is helpful for testing but quite limited.
+A file that does not yield a schedule will emit an error, so it's not unsafe, just unhelpful.
+
+In the future, it'd be nice to accept two types of files, `mlir` and `py`, and build the schedule accordingly.
+See the [TODO](https://github.com/llvm/lighthouse/blob/ac5239ea3863a7b29e43d1b6f6aafe8ac477489e/lighthouse/pipeline/opt.py#L141) in the code.
+
+There are two ways of passing multiple schedules to the pipeline:
+1. Each schedule as a separate stage: `--stage=sched1.mlir --stage=sched2.mlir`.
+This works if the schedules are independent and expecting to be executed in that order (with potentially other stages in between).
+But it does not allow composition or decision making (if GPU go left, if CPU go right).
+2. One mega-schedule as a single stage: `--stage=mega-sched.mlir`.
+Such _"mega schedule"_ would include other schedules and allow decision making, trial-and-error, multi-versioning and other approaches.
+Transform schedules are not yet that powerful, and building such infrastructure can be quite complex with today's level of support.
+
+# Future Ideas
+
+## Pipeline Descriptors
+
+Using a YAML/JSON file as a description of a pipeline could allow for more complex pipeline building.
+
+For example:
+```yaml
+main-pipeline.yaml:
+  Pipeline:
+    # Include other YAML files, intermixed with calling other stage types
+    # This would deprecate the need for bundles.
+    include: high-level.yaml
+    pass: canoncalize
+    include: mid-level.yaml
+    pass: canoncalize
+    include: lower-to-llvm.yaml
+    pass: canoncalize
+
+high-level.yaml:
+  Pipeline:
+    # Stages can have arguments, needs user input when loading yaml
+    pass: linalg-generalize-named-ops
+    pass: linalg-tile-and-fuse-tensor-ops{tile-sizes=$tile_sizes} # This goes as plain text
+    transform: linalg-reorder-loops.mlir{access_pattern=$order} # This can go into transform.tune.knob
+    pass: eliminate-empty-tensors
+
+mid-level.yaml:
+  Pipeline:
+    # A mega-schedule (that includes other schedules)
+    transform: my-cpu-mega-sched.py{target=$target l1cache=$l1d ext=$list}
+    pass: canonicalize
+
+lower-to-llvm.yaml:
+  Pipeline:
+    pass: convert-scf-to-cf
+    pass: convert-to-llvm
+    pass: reconcile-unrealized-casts
 ```
-
-Composition:
-```python
-  sched = Schedule(ir.context)
-  sched.add_schedule(...)
-
-  pipeline = Pipeline(ir.context)
-  pipeline.add_passes(...)
-
-  sched2 = Schedule(ir.context)
-  sched2.add_schedule(...)
-
-  pipeline2 = Pipeline(ir.context)
-  pipeline2.add_passes(...)
-
-  # Identical implementation details
-  sched.apply(pipeline.apply(sched2.apply(pipeline2.apply(module))))
-
-  # If we have something like ComposedPipeline which has an `add` method
-  # we could create new pipelines by adding the pieces
-  bottom = pipeline + sched2 + pipeline2
-  top = sched
-  full_pipeline = top + bottom
-  full_pipeline.apply(module)
-
-  # ComposedPipeline could support other interfaces as well
-  full_pipeline = ComposedPipeline()
-  full_pipeline.add_pipeline(pipeline2)
-  ...
-  full_pipeline = ComposedPipeline([pipeline2, ...])
-```
-
-Can we do this?
-```python
-  sched = Schedule(ir.context)
-  pipeline = Pipeline(ir.context)
-
-  sched1 = sched.add_schedule(...)
-  bundle1 = pipeline.add_passes(...)
-  # This is a different module altogether
-  sched2 = sched.add_schedule(...)
-  # Unless we use different PMs for the pipeline this is not possible
-  bundle2 = pipeline.add_passes(...)
-
-  sched1.apply(bundle1.apply(sched2.apply(bundle.apply(module))))
-```
-
-## Single Pipeline
-
-Here we create a single pipeline object that _stores_ the information on the application order (first-come basis) and then a single _apply_ method runs the whole pipeline on a particular payload. This moves the ordering problem to _pipeline creation_ time versus _pipeline application_ time in the above case.
-
-```python
-  pipeline = Pipeline(ir.context)
-
-  pipeline.add_schedule(...) # No PM needed so far
-  pipeline.add_passes(...)   # First use, PM created
-  pipeline.add_schedule(...) # PM exists, but unused here
-  pipeline.add_passes(...)   # Can we reuse the PM created above?
-
-  # Run the first schedule, then the first bundle of passes,
-  # then the second schedule, then the second bundle, etc.
-  pipeline.run(module)
-```
-
-# Combination of Passes and Schedules
-
-## Passes in Schedules
-
-We should allow passes in schedules (via `apply_registered_pass`) but we should discourage users from building a whole pass pipeline inside schedules. Given the scheduler creates a new PM per pass application, this is wasteful and can easily be run as a pass bundle.
-
-## Schedules in Passes
-
-Similarly, the _transform interpreter_ pass has impedance mismatches with the pass manager. For example, a schedule inside the payload module will remain there after application, and the pass manager needs to remove them with a further cleanup pass. With straight application of schedules into payload modules, this is not an issue.
