@@ -1,5 +1,14 @@
 Welcome to the lighthouse wiki!
 
+# How To Use Lighthouse Modules
+
+* [Importing MLIR Files](Ingress-HowTo)
+* [Creating Pipelines](Pipeline-HowTo)
+* [Creating Schedules](Schedule-HowTo)
+* [Reusing Pipelines](Reuse-HowTo)
+* [Running and Benchmarking](Runtime-HowTo)
+* [Auto Tuning](AutoTuning-HowTo)
+
 # Design Discussions
 
 * [Modular Design](Modular-Design)
