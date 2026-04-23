@@ -14,7 +14,7 @@ Welcome to the lighthouse wiki!
 * [Modular Design](Modular-Design)
 * [Python Integrator](Integrator)
 * [Pipeline](Pipeline)
-* [Target Info](Target-Information-(&-Data-Layout)-feeding-into-schedules-and-pipelines)
+* [Target Info](Target-Information-feeding-into-schedules-and-pipelines)
 * [Lighthouse dialects](Dialects-in-lighthouse)
 * [Python bindings](Python-bindings-%E2%80%90-what's-there-&-what-still-needs-to-be-done)
 
