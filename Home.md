@@ -15,6 +15,7 @@ Welcome to the lighthouse wiki!
 * [Python Integrator](Integrator)
 * [Pipeline](Pipeline)
 * [Target Info](Target-Information-(&-Data-Layout)-feeding-into-schedules-and-pipelines)
+* [Lighthouse dialects](Dialects-in-lighthouse)
 
 # Dependency Control
 
