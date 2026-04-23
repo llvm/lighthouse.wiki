@@ -14,6 +14,7 @@ Welcome to the lighthouse wiki!
 * [Modular Design](Modular-Design)
 * [Python Integrator](Integrator)
 * [Pipeline](Pipeline)
+* [Target Info](Target-Information-(&-Data-Layout)-feeding-into-schedules-and-pipelines)
 
 # Dependency Control
 
